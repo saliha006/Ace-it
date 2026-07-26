@@ -17,8 +17,9 @@ poking at your edge cases, going quiet while you think. At the end you get a sco
 down to a hire or no-hire call.
 
 I came up with the idea at the **Google Student AI Hackathon 2026** and built the first version
-there with my team, where we placed **3rd**. I'm carrying it on solo from here, so stay tuned
-for updates.
+there with my team, where we placed **3rd**. That weekend was enough to prove the idea works.
+I'm improving it on my own from here, until it's a tool I'd genuinely reach for the night
+before an interview, and one other people can use too. Stay tuned for updates.
 
 ![Interview screen](screenshots/interview.png)
 
@@ -34,8 +35,8 @@ hash map, and they don't notice when you've been staring at the same line for tw
 
 That's the part I wanted to build, and one weekend with a team was only ever going to be
 enough to show it could work. The interviewer needs to get sharper, the scoring needs testing
-against real candidates rather than us, and neither of those fits inside a hackathon. So I'm
-keeping at it.
+against real candidates rather than us, and neither of those fits inside a hackathon weekend.
+That's the work I'm doing now.
 
 ## What a session looks like
 
