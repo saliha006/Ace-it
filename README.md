@@ -22,7 +22,7 @@ for updates.
 
 ![Interview screen](screenshots/interview.png)
 
-## Why I built it
+## Why I'm continuing to build it
 
 Everyone tells you to do mock interviews. Nobody tells you where to find a person at 11pm who
 will sit through one, push back when your answer is vague, and then be honest with you about
@@ -32,7 +32,10 @@ Most practice tools skip the part that makes interviews hard in the first place.
 a problem and check your output. They don't interrupt, they don't ask why you reached for a
 hash map, and they don't notice when you've been staring at the same line for two minutes.
 
-That's the part I wanted to build.
+That's the part I wanted to build, and one weekend with a team was only ever going to be
+enough to show it could work. The interviewer needs to get sharper, the scoring needs testing
+against real candidates rather than us, and neither of those fits inside a hackathon. So I'm
+keeping at it.
 
 ## What a session looks like
 
@@ -154,10 +157,3 @@ in is still up at
 My own work on it was the concept and the way the agents behave: the scoring rubric and its
 anchors, when and how far the interviewer steps in to help, the three stages a session runs
 through, the checks that catch someone getting stuck, and the chart on the scorecard.
-
-The hackathon's over and everyone's moved on to other things. I'm carrying it on from here.
-
-<div align="center">
-<br>
-Made with ☕ and too many mock interviews.
-</div>
