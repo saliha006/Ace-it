@@ -146,18 +146,12 @@ function poolForDifficulty(tier) {
   return PROBLEM_BANK.filter((p) => p.difficulty === tier);
 }
 
-// Set to a problem id to pin every session to one problem (handy for demos);
-// null uses the weighted randomizer.
-export const FORCED_PROBLEM_ID = "two-sum";
-
-// Pick a difficulty tier by weight, then a random problem from that tier.
-export function pickWeightedProblem() {
-  if (FORCED_PROBLEM_ID) {
-    const forced = PROBLEM_BANK.find((p) => p.id === FORCED_PROBLEM_ID);
-    if (forced) return forced;
-  }
-  const tier = pickWeighted(DIFFICULTY_WEIGHTS).difficulty;
-  const pool = poolForDifficulty(tier);
+// With a topic, any problem on it. Without one, pick a difficulty tier by
+// weight, then a random problem from that tier.
+export function pickProblem(topic) {
+  const pool = topic
+    ? PROBLEM_BANK.filter((p) => p.topic === topic)
+    : poolForDifficulty(pickWeighted(DIFFICULTY_WEIGHTS).difficulty);
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -166,6 +160,7 @@ export function pickWeightedProblem() {
 export const PROBLEM_BANK = [
   {
     id: "two-sum",
+    topic: "Arrays & Hashing",
     difficulty: "easy",
     title: "Two Sum",
     description:
@@ -198,6 +193,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "valid-parentheses",
+    topic: "Stacks",
     difficulty: "easy",
     title: "Valid Parentheses",
     description:
@@ -222,6 +218,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "longest-substring-no-repeat",
+    topic: "Sliding Window",
     difficulty: "medium",
     title: "Longest Substring Without Repeating Characters",
     description: "Given a string s, find the length of the longest substring without duplicate characters.",
@@ -253,6 +250,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "product-except-self",
+    topic: "Arrays & Hashing",
     difficulty: "medium",
     title: "Product of Array Except Self",
     description:
@@ -279,6 +277,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "trapping-rain-water",
+    topic: "Two Pointers",
     difficulty: "hard",
     title: "Trapping Rain Water",
     description:
@@ -305,6 +304,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "median-two-sorted-arrays",
+    topic: "Binary Search",
     difficulty: "hard",
     title: "Median of Two Sorted Arrays",
     description:
@@ -340,6 +340,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "word-break",
+    topic: "Dynamic Programming",
     difficulty: "google-hard",
     title: "Word Break",
     description:
@@ -377,6 +378,7 @@ export const PROBLEM_BANK = [
   },
   {
     id: "course-schedule",
+    topic: "Graphs",
     difficulty: "google-hard",
     title: "Course Schedule",
     description:
@@ -412,3 +414,5 @@ export const PROBLEM_BANK = [
     ],
   },
 ];
+
+export const TOPICS = [...new Set(PROBLEM_BANK.map((p) => p.topic))].sort();

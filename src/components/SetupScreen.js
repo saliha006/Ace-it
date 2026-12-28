@@ -1,5 +1,5 @@
 import { useState, useEffect, h } from "../reactRuntime.js";
-import { INTERVIEWERS, LANGUAGE_OPTIONS, SESSION_LENGTH_OPTIONS } from "../config.js";
+import { INTERVIEWERS, LANGUAGE_OPTIONS, SESSION_LENGTH_OPTIONS, TOPICS } from "../config.js";
 import { getAvatar, getAvatarVariant } from "../api/avatarClient.js";
 import { preloadPython } from "../utils/pythonRunner.js";
 import { unlockAudioContext } from "../utils/audio.js";
@@ -34,8 +34,7 @@ function Segmented({ options, value, onChange, ariaLabel }) {
   );
 }
 
-// The problem is picked for the candidate at Start; the dials here choose the
-// interviewer, language, and session length.
+// The problem itself is picked at Start, at random or from the chosen topic.
 export default function SetupScreen({ settings, onChangeSettings, onStart, starting }) {
   // id -> data URI once generated; id -> "error" for the initials fallback.
   // Absent while the shimmer placeholder shows.
@@ -84,7 +83,7 @@ export default function SetupScreen({ settings, onChangeSettings, onStart, start
       h(
         "p",
         { className: "subtitle" },
-        "A live coding interview against an AI interviewer — real voice, real editor, real test cases. Pick who's across the table; the problem is chosen for you."
+        "A live coding interview against an AI interviewer — real voice, real editor, real test cases. Pick who's across the table, then take a random problem or choose a topic."
       ),
 
       h("h2", { className: "setup-section-title" }, "Your interviewer"),
@@ -145,6 +144,17 @@ export default function SetupScreen({ settings, onChangeSettings, onStart, start
             onChange: (sessionLengthMinutes) => onChangeSettings({ sessionLengthMinutes }),
             ariaLabel: "Session length",
           })
+        ),
+        h(
+          "label",
+          { className: "field topic-field" },
+          h("span", null, "Topic"),
+          h(
+            "select",
+            { value: settings.topic, onChange: (e) => onChangeSettings({ topic: e.target.value }) },
+            h("option", { value: "" }, "Random"),
+            TOPICS.map((topic) => h("option", { key: topic, value: topic }, topic))
+          )
         )
       ),
 

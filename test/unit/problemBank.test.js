@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LANGUAGE_OPTIONS, PROBLEM_BANK, pickWeightedProblem } from "../../src/config.js";
+import { LANGUAGE_OPTIONS, PROBLEM_BANK, TOPICS, pickProblem } from "../../src/config.js";
 import { pickWeighted } from "../../src/utils/weightedRandom.js";
 
 test("every problem has starter code for each language, and test cases", () => {
@@ -17,8 +17,17 @@ test("problem ids are unique", () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("picks a problem from the bank", () => {
-  assert.ok(PROBLEM_BANK.includes(pickWeightedProblem()));
+test("without a topic, any problem in the bank can come up", () => {
+  // The rarest comes up 1 time in 20, so 2000 picks can't realistically miss it.
+  const picked = new Set(Array.from({ length: 2000 }, () => pickProblem("").id));
+  assert.equal(picked.size, PROBLEM_BANK.length);
+});
+
+test("choosing a topic only gives problems on that topic", () => {
+  assert.ok(TOPICS.length > 1);
+  for (const topic of TOPICS) {
+    for (let i = 0; i < 20; i++) assert.equal(pickProblem(topic).topic, topic);
+  }
 });
 
 test("picks items in proportion to their weight", (t) => {
