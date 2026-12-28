@@ -1,5 +1,5 @@
 import { useRef, useState, h } from "./reactRuntime.js";
-import { getInterviewer, pickWeightedProblem } from "./config.js";
+import { getInterviewer, pickProblem } from "./config.js";
 import { callGeminiScorecard } from "./api/geminiClient.js";
 import { aggregateFillerStats } from "./utils/fillerWords.js";
 import { canRecordSession, startSessionRecording } from "./utils/sessionRecorder.js";
@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS = {
   interviewerId: "maya",
   language: "javascript",
   sessionLengthMinutes: 30,
+  topic: "", // empty means any
   recordSession: canRecordSession(),
 };
 
@@ -64,7 +65,7 @@ export default function App() {
       setStarting(false);
     }
 
-    const problem = pickWeightedProblem();
+    const problem = pickProblem(settings.topic);
     setCurrentProblem(problem);
     setCode(problem.starterCode[settings.language] || problem.starterCode.javascript);
     setLastTestResults([]);

@@ -41,8 +41,8 @@ That's the work I'm doing now.
 ## What a session looks like
 
 You pick who's interviewing you. There are four, running from warm and patient to quietly
-relentless. Pick JavaScript or Python, pick how long you've got, and the problem gets chosen
-for you, same as it would be on the day.
+relentless. Pick JavaScript or Python, and pick how long you've got. The problem is random,
+same as it would be on the day, unless you'd rather choose a topic to practise.
 
 ![Setup screen](screenshots/setup.png)
 
@@ -149,9 +149,6 @@ To check your credentials before sitting through an interview:
 ```bash
 curl http://localhost:8000/api/health
 ```
-
-Out of the box every session uses the same problem (Two Sum) so demos are predictable. Set
-`FORCED_PROBLEM_ID = null` in [`src/config.js`](src/config.js) for the full question bank.
 
 ### Running the tests
 

@@ -207,6 +207,15 @@ select, input[type="text"] {
   font-size: 14px;
   color: var(--text-muted);
 }
+.topic-field { grid-column: 1 / -1; }
+.topic-field select {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+}
 .segmented {
   display: flex;
   background: var(--panel-alt);
