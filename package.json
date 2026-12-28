@@ -6,12 +6,17 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "start:static": "npx --yes serve . -l 8000"
+    "start:static": "npx --yes serve . -l 8000",
+    "test": "node --test \"test/unit/**/*.test.js\"",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "google-auth-library": "^9.14.1"
   },
-  "license": "SEE LICENSE IN LICENSE"
+  "license": "SEE LICENSE IN LICENSE",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
 }
