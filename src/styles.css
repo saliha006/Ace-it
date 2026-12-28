@@ -344,7 +344,8 @@ select, input[type="text"] {
 .interview-layout {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  /* minmax stops a long line of code from squeezing the other column */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 16px;
   padding: 16px;
   min-height: 0;
@@ -362,7 +363,7 @@ select, input[type="text"] {
   border-radius: 12px;
   padding: 16px 20px;
   overflow-y: auto;
-  max-height: 36vh;
+  max-height: 30vh;
   flex-shrink: 0;
 }
 .problem-header {
@@ -414,7 +415,7 @@ select, input[type="text"] {
   border-radius: 12px;
   overflow: hidden;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14.5px;
   flex: 1;
   min-height: 180px;
   display: flex;
@@ -444,7 +445,7 @@ select, input[type="text"] {
   font-family: var(--mono);
   font-size: 12.5px;
   overflow-y: auto;
-  max-height: 160px;
+  max-height: 110px;
 }
 .test-result {
   display: flex;
@@ -821,7 +822,7 @@ select, input[type="text"] {
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .interview-screen { height: auto; overflow: visible; }
-  .interview-layout { grid-template-columns: 1fr; }
+  .interview-layout { grid-template-columns: minmax(0, 1fr); }
   .problem-panel { max-height: none; }
   .code-editor { min-height: 280px; }
   .scorecard-row { grid-template-columns: 1fr; }
