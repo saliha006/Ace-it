@@ -1,12 +1,12 @@
-// ADC-authenticated proxy plus static file server. The browser only talks to
-// this same-origin server, which attaches a short-lived OAuth token (or an API
-// key for Gemini) and forwards each request to the real Google endpoint, so no
-// credential ever reaches the client.
+// API proxy plus static file server. The browser only talks to this same-origin
+// server, which attaches a short-lived OAuth token or an API key and forwards
+// each request to Google or ElevenLabs, so no credential ever reaches the client.
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PORT, GCP_PROJECT_ID, GCP_LOCATION, GEMINI_MODEL, GEMINI_API_KEY } from "./config.js";
+import { PORT, GCP_PROJECT_ID, GCP_LOCATION, GEMINI_MODEL, GEMINI_API_KEY, ELEVENLABS_API_KEY } from "./config.js";
 import { getAuthClient, getProjectId, AdcError } from "./googleAuth.js";
+import { synthesizeSpeech } from "./elevenLabs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, "..");
@@ -88,9 +88,16 @@ app.post("/api/speech-to-text", async (req, res) => {
   await proxy(res, "https://speech.googleapis.com/v1/speech:recognize", req.body);
 });
 
-// Cloud Text-to-Speech — the interviewer's voice. ADC only, same as STT.
+// The interviewer's voice.
 app.post("/api/text-to-speech", async (req, res) => {
-  await proxy(res, "https://texttospeech.googleapis.com/v1/text:synthesize", req.body);
+  if (!ELEVENLABS_API_KEY) return res.status(500).json({ error: "ELEVENLABS_API_KEY is not set in .env." });
+  const { text, voiceId } = req.body || {};
+  if (!text || !voiceId) return res.status(400).json({ error: "text and voiceId are required." });
+  try {
+    res.json({ audioContent: await synthesizeSpeech({ text, voiceId, apiKey: ELEVENLABS_API_KEY }) });
+  } catch (err) {
+    res.status(err.status || 502).json({ error: err.message });
+  }
 });
 
 // Confirms auth is wired up without running a full interview: curl /api/health.
@@ -119,10 +126,11 @@ app.listen(PORT, () => {
   console.log(`Mock interview agent running at http://localhost:${PORT}`);
   if (GEMINI_API_KEY) {
     console.log(
-      "Using GEMINI_API_KEY for Gemini calls. Speech-to-Text and Text-to-Speech don't accept " +
-        "API keys at all, though — they always need ADC (see README) regardless of this setting."
+      "Using GEMINI_API_KEY for Gemini calls. The Speech-to-Text fallback doesn't accept API keys, " +
+        "so it still needs ADC (see README)."
     );
   } else if (!GCP_PROJECT_ID) {
     console.warn("⚠️  Neither GEMINI_API_KEY nor GCP_PROJECT_ID is set — Gemini calls will fail until you set one in .env");
   }
+  if (!ELEVENLABS_API_KEY) console.warn("⚠️  ELEVENLABS_API_KEY is not set — the interviewer will reply in text only");
 });

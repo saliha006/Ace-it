@@ -83,10 +83,9 @@ function toSpeakableText(text) {
   return t;
 }
 
-// Cloud Text-to-Speech, via the ADC-authenticated /api/text-to-speech proxy.
-// The interviewer's voice. Returns base64 MP3; the caller always keeps the
+// The interviewer's voice, from ElevenLabs via the /api/text-to-speech proxy. Returns base64 MP3; the caller always keeps the
 // transcript rendered too, in case autoplay is blocked.
-export async function textToSpeech(rawText, voiceName = "en-US-Chirp3-HD-Aoede") {
+export async function textToSpeech(rawText, voiceId) {
   const text = toSpeakableText(rawText);
   // 30s rather than the default: the opening reads the whole problem aloud.
   const res = await fetchWithTimeout(
@@ -94,11 +93,7 @@ export async function textToSpeech(rawText, voiceName = "en-US-Chirp3-HD-Aoede")
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        input: { text },
-        voice: { languageCode: "en-US", name: voiceName },
-        audioConfig: { audioEncoding: "MP3" },
-      }),
+      body: JSON.stringify({ text, voiceId }),
     },
     30000
   );
