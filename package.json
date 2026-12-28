@@ -1,7 +1,7 @@
 {
   "name": "ace-it",
   "version": "1.0.0",
-  "description": "Live coding-interview practice tool with an AI interviewer (voice, real code editor, sandboxed test execution). No build step for the frontend: plain ES modules, React/CodeMirror loaded from CDN. A small Express backend authenticates to Google via Application Default Credentials and proxies the Gemini/Speech-to-Text calls, so no API key ever reaches the browser.",
+  "description": "Live coding-interview practice tool with an AI interviewer (voice, real code editor, sandboxed test execution). No build step for the frontend: plain ES modules, React/CodeMirror loaded from CDN. A small Express backend proxies the Gemini, Speech-to-Text and ElevenLabs calls, so no API key ever reaches the browser.",
   "private": true,
   "type": "module",
   "scripts": {

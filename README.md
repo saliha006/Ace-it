@@ -104,7 +104,7 @@ affect your score.
 ## Under the bonnet
 
 Everything you say and everything in your editor goes to Google Gemini, which plays the
-interviewer. The reply comes back as speech through Google Cloud Text-to-Speech. If Gemini
+interviewer. The reply comes back as speech from ElevenLabs. If Gemini
 can't read your microphone audio directly, it falls back to Cloud Speech-to-Text and retries
 with the transcript, so voice keeps working either way.
 
@@ -117,7 +117,7 @@ Your code never leaves the browser. JavaScript runs in a Web Worker, Python in P
 there's no execution server to attack and an infinite loop can only hang a throwaway thread.
 
 The frontend has no build step at all. Plain ES modules, React and CodeMirror from a CDN, no
-bundler. The only server is a small Express app that proxies the Google calls so no API key
+bundler. The only server is a small Express app that proxies the AI calls so no API key
 ever reaches the browser.
 
 ## Running it locally
@@ -131,19 +131,22 @@ npm start
 Then open http://localhost:8000 in Chrome. Voice capture assumes the recording format Chrome,
 Edge and Firefox use, and Safari encodes differently.
 
-Two things authenticate differently, which is the one genuinely annoying part of the setup:
+It needs two keys in `.env`, plus an optional Google sign-in:
 
-- **Gemini** takes a plain API key. Put `GEMINI_API_KEY` in `.env` and it needs no Google Cloud
-  project at all.
-- **Voice** does not take API keys. Speech-to-Text and Text-to-Speech reject them outright, so
-  they always need Application Default Credentials. Set `GCP_PROJECT_ID` in `.env` to a project
-  with Vertex AI, Speech-to-Text and Text-to-Speech enabled, then run this once:
+- **Gemini** plays the interviewer. Put a key in `GEMINI_API_KEY`.
+- **ElevenLabs** gives the interviewer a voice. Put a key in `ELEVENLABS_API_KEY`. It starts with
+  `sk_` and needs the text to speech permission. Without it, replies come as text only. Each
+  interviewer's voice is a `voiceId` in [`src/config.js`](src/config.js), and it has to be a
+  default voice or one your account can use.
+- **Speech-to-Text** is the fallback for when Gemini can't read your microphone audio. Google
+  doesn't accept API keys for it. To have it, set `GCP_PROJECT_ID` to a project with Speech-to-Text
+  enabled, then run this once:
 
   ```bash
   gcloud auth application-default login
   ```
 
-So if you want voice, you need ADC. A `GEMINI_API_KEY` only shortcuts the reasoning calls.
+That sign-in also covers Gemini through Vertex AI if you'd rather not use a Gemini key.
 
 To check your credentials before sitting through an interview:
 
@@ -158,15 +161,16 @@ npm test                  # unit tests
 npm run test:e2e          # drives the app in Chrome with the Google calls stubbed
 ```
 
-Neither needs Google credentials. Both run on every pull request.
+Neither needs any credentials. Both run on every pull request.
 
 ### If something breaks
 
 | What you see | What it means |
 | --- | --- |
 | `No Application Default Credentials found` | Run the `gcloud` command above, then restart the server |
-| `API keys are not supported by this API` | You're calling Speech-to-Text or Text-to-Speech without ADC. There's no key-based alternative for those two |
-| Quota or billing-project errors on voice | `gcloud auth application-default set-quota-project YOUR_PROJECT_ID` |
+| `API keys are not supported by this API` | You're calling Speech-to-Text without the Google sign-in above. It has no key-based alternative |
+| The interviewer replies but doesn't speak | `ELEVENLABS_API_KEY` is missing, out of credit, or can't use that voice. The browser console shows which |
+| Quota or billing-project errors on Speech-to-Text | `gcloud auth application-default set-quota-project YOUR_PROJECT_ID` |
 | Gemini returns 404 | The model name in `GEMINI_MODEL` has probably moved on. Check it against the current docs |
 
 ## Origin

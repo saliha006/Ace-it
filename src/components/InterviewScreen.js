@@ -280,7 +280,7 @@ export default function InterviewScreen({
     let base64Audio = null;
     if (voiceOverOnRef.current) {
       try {
-        base64Audio = await textToSpeech(turn.response, interviewer.voiceName);
+        base64Audio = await textToSpeech(turn.response, interviewer.voiceId);
       } catch (err) {
         console.warn("Text-to-Speech unavailable:", err.message);
       }
