@@ -9,6 +9,8 @@ import { createVoiceLoop } from "../utils/voiceLoop.js";
 import { blobToBase64, prepareAudioPlayback, unlockAudioContext } from "../utils/audio.js";
 import { aggregateFillerStats } from "../utils/fillerWords.js";
 import { mergeCriteriaLog } from "../utils/criteria.js";
+import { formatClock } from "../utils/formatTime.js";
+import { isThrashing, THRASH_WINDOW_MS } from "../utils/thrash.js";
 import { getAvatar, getAvatarVariant, getAvatarVideoUrl } from "../api/avatarClient.js";
 import { speechToText, textToSpeech } from "../api/speechClient.js";
 import { callGeminiInterviewTurn, callGeminiCheckpoint, GeminiHttpError } from "../api/geminiClient.js";
@@ -19,13 +21,6 @@ const WATCHDOG_CHECKIN_SILENCE_MS = 90000;
 const WATCHDOG_FILLER_RATIO_THRESHOLD = 0.18;
 const WATCHDOG_FILLER_LOOKBACK_TURNS = 3;
 const AGGREGATOR_INTERVAL_MS = 4 * 60 * 1000;
-// Thrash detection — the third stuck signal, for someone whose hands are busy
-// but who isn't getting anywhere. Tuned against the 5s snapshot cadence above.
-const THRASH_WINDOW_MS = 30000;
-const THRASH_MIN_SNAPSHOTS = 4;
-const THRASH_ACTIVE_EDIT_MS = 8000; // last keystroke this recent = still editing
-const THRASH_MAX_NET_CHARS = 8; // net change across the window that still counts as standing still
-const THRASH_MIN_CODE_CHARS = 40; // below this they're barely started, not stuck
 const COUNTDOWN_WARN_SECONDS = 5 * 60;
 const COUNTDOWN_DANGER_SECONDS = 60;
 // Barge-in must sustain this long before we cut the TTS, to absorb echo blips.
@@ -65,12 +60,6 @@ const PHASE_PILLS = {
   implementing: { className: "phase-implementing", label: "Implement" },
 };
 
-function formatCountdown(totalSeconds) {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
 function initialsOf(name) {
   return name
     .split(/\s+/)
@@ -109,6 +98,7 @@ function TypedText({ text, onGrow, cps = 15 }) {
 export default function InterviewScreen({
   currentProblem,
   settings,
+  session,
   code,
   setCode,
   lastTestResults,
@@ -164,7 +154,7 @@ export default function InterviewScreen({
   const lastCodeChangeAtRef = useRef(Date.now());
   const lastTurnSentAtRef = useRef(Date.now());
   const watchdogNudgeInFlightRef = useRef(false);
-  const codeHistoryRef = useRef([]); // rolling { at, code } snapshots for thrash detection
+  const codeHistoryRef = useRef([]); // rolling { t, code } snapshots for thrash detection
 
   // The <audio> element for the line playing right now (so it can be paused
   // where it stands), and the base64 of the last line spoken (so Replay
@@ -183,7 +173,6 @@ export default function InterviewScreen({
   const approachSpokeRef = useRef(false);
   const lastCandidateActivityAtRef = useRef(Date.now());
 
-  const sessionStartRef = useRef(Date.now());
   const wrappedUpRef = useRef(false);
   const onWrapUpRef = useRef(onWrapUp);
   onWrapUpRef.current = onWrapUp;
@@ -210,16 +199,28 @@ export default function InterviewScreen({
     // eslint-disable-next-line
   }, []);
 
+  // Session times are relative to the start of the interview, so they read as
+  // "how far in" rather than wall clock.
+  function elapsed() {
+    return Date.now() - session.startedAt;
+  }
+
+  // Returns the event so its text or end time can be filled in once known.
+  function logEvent(event) {
+    session.events.push(event);
+    return event;
+  }
+
+  // One point on the path chart.
+  function recordProgress(progress) {
+    if (typeof progress !== "number") return;
+    const point = { t: elapsed(), progress };
+    setProgressSeries((series) => [...series, point]);
+  }
+
   // Anything the candidate did of their own accord: spoke, typed a message,
   // edited code, ran tests. Speaking during the approach phase is also what
   // arms the "they've explained it, let them code" transition.
-  // One point on the path chart. Time is relative to the start of the
-  // interview so the chart reads as "how far in", not wall clock.
-  function recordProgress(progress) {
-    if (typeof progress !== "number") return;
-    setProgressSeries((series) => [...series, { t: Date.now() - sessionStartRef.current, progress }]);
-  }
-
   function noteCandidateActivity() {
     lastCandidateActivityAtRef.current = Date.now();
     if (phaseRef.current === "approach") approachSpokeRef.current = true;
@@ -237,7 +238,7 @@ export default function InterviewScreen({
   // Sends one turn to Gemini, appends the candidate's words and the reply to
   // the transcript + criteriaLog, and speaks the reply. Only called from an
   // enqueued job.
-  async function runInterviewerTurn({ latestEvent, candidateEntryText, audio }) {
+  async function runInterviewerTurn({ latestEvent, candidateEntryText, audio, speech }) {
     const transcriptSoFar = candidateEntryText
       ? [...transcriptRef.current, { role: "candidate", text: candidateEntryText }]
       : transcriptRef.current;
@@ -264,6 +265,7 @@ export default function InterviewScreen({
     // Audio turns carry no typed text — the model's transcription lands in the
     // transcript so the candidate's words still show and count toward filler stats.
     if (audio && turn.candidateTranscript) {
+      speech.text = turn.candidateTranscript;
       const withCandidate = [...transcriptRef.current, { role: "candidate", text: turn.candidateTranscript }];
       setTranscript(withCandidate);
       transcriptRef.current = withCandidate;
@@ -286,6 +288,13 @@ export default function InterviewScreen({
     transcriptRef.current = transcriptWithReply;
 
     recordProgress(turn.progress);
+    const line = logEvent({
+      type: "interviewer",
+      t: elapsed(),
+      end: elapsed(),
+      text: turn.response,
+      hint: turn.hintGiven,
+    });
 
     if (Object.keys(turn.criteriaUpdate).length > 0) {
       const entry = { timestamp: Date.now(), source: "turn", criteriaUpdate: turn.criteriaUpdate };
@@ -308,6 +317,7 @@ export default function InterviewScreen({
       stopPlaybackRef.current = stop;
       setActiveLevelSource(() => getLevel); // wrapped: bare fn would be treated as an updater
       await finished;
+      line.end = elapsed();
       currentAudioRef.current = null;
       stopPlaybackRef.current = null;
       setActiveLevelSource(null);
@@ -364,6 +374,7 @@ export default function InterviewScreen({
         clearInterval(interval);
         approachStartedAtRef.current = Date.now();
         setPhase("approach");
+        logEvent({ type: "phase", t: elapsed(), phase: "approach" });
         phaseRef.current = "approach";
         sendTurn({ latestEvent: PHASE_EVENTS.approach, candidateEntryText: null, audio: null }, { soft: true });
       }
@@ -384,7 +395,7 @@ export default function InterviewScreen({
 
   useEffect(() => {
     const loop = createVoiceLoop({
-      onUtterance: (blob) => handleUtteranceRef.current && handleUtteranceRef.current(blob),
+      onUtterance: (blob, timing) => handleUtteranceRef.current && handleUtteranceRef.current(blob, timing),
       // Direct DOM write — fires every 50ms, too hot for React state.
       onLevel: (rms) => {
         if (levelFillRef.current) {
@@ -428,8 +439,14 @@ export default function InterviewScreen({
     else loop.hold();
   }, [turnState, errorBanner, runningTests]);
 
-  async function handleUtterance(blob) {
+  async function handleUtterance(blob, { startedAt, endedAt }) {
     if (errorBannerRef.current) return;
+    const speech = logEvent({
+      type: "speech",
+      t: startedAt - session.startedAt,
+      end: endedAt - session.startedAt,
+      text: "",
+    });
     let base64;
     try {
       base64 = await blobToBase64(blob);
@@ -437,11 +454,11 @@ export default function InterviewScreen({
       console.warn("Could not read utterance:", err.message);
       return;
     }
-    sendVoiceUtterance(base64, blob.type || "audio/webm");
+    sendVoiceUtterance(base64, blob.type || "audio/webm", speech);
   }
   handleUtteranceRef.current = handleUtterance;
 
-  function sendVoiceUtterance(base64, mimeType) {
+  function sendVoiceUtterance(base64, mimeType, speech) {
     return enqueueTurn(async () => {
       setTurnState("processing");
       let fellThroughTo400 = false;
@@ -452,6 +469,7 @@ export default function InterviewScreen({
           latestEvent: "candidate spoke (raw audio attached)",
           candidateEntryText: null,
           audio: { base64, mimeType },
+          speech,
         });
       } catch (err) {
         if (err instanceof GeminiHttpError && err.status === 400) {
@@ -461,7 +479,7 @@ export default function InterviewScreen({
             message: `The interviewer didn't respond: ${err.message}`,
             retry: () => {
               setErrorBanner(null);
-              sendVoiceUtterance(base64, mimeType);
+              sendVoiceUtterance(base64, mimeType, speech);
             },
           });
         }
@@ -470,6 +488,7 @@ export default function InterviewScreen({
       if (fellThroughTo400) {
         try {
           const candidateText = await speechToText(base64);
+          speech.text = candidateText;
           await runInterviewerTurn({
             latestEvent: `candidate said: "${candidateText}"`,
             candidateEntryText: candidateText,
@@ -545,7 +564,7 @@ export default function InterviewScreen({
   // Session countdown — auto-wraps-up at zero, same flow as the manual button.
   useEffect(() => {
     const interval = setInterval(() => {
-      const elapsedSec = Math.floor((Date.now() - sessionStartRef.current) / 1000);
+      const elapsedSec = Math.floor(elapsed() / 1000);
       const remaining = Math.max(0, settings.sessionLengthMinutes * 60 - elapsedSec);
       setSecondsLeft(remaining);
       if (remaining <= 0 && !wrappedUpRef.current) {
@@ -569,8 +588,9 @@ export default function InterviewScreen({
 
       // Snapshot first, unconditionally — thrash detection needs an unbroken
       // record of the code, including across ticks the guards below skip.
-      codeHistoryRef.current.push({ at: now, code: codeRef.current });
-      codeHistoryRef.current = codeHistoryRef.current.filter((snap) => snap.at >= now - THRASH_WINDOW_MS);
+      codeHistoryRef.current.push({ t: now, code: codeRef.current });
+      codeHistoryRef.current = codeHistoryRef.current.filter((snap) => snap.t >= now - THRASH_WINDOW_MS);
+      logEvent({ type: "code", t: elapsed(), code: codeRef.current });
 
       if (turnStateRef.current !== "idle" || errorBannerRef.current || watchdogNudgeInFlightRef.current) return;
 
@@ -589,6 +609,7 @@ export default function InterviewScreen({
         const waitedLongEnough = now - approachStartedAtRef.current > APPROACH_MAX_MS;
         if (explainedThenQuiet || alreadyCoding || waitedLongEnough) {
           setPhase("implementing");
+          logEvent({ type: "phase", t: elapsed(), phase: "implementing" });
           phaseRef.current = "implementing";
           sendTurn({ latestEvent: PHASE_EVENTS.implement, candidateEntryText: null, audio: null }, { soft: true });
         }
@@ -613,7 +634,7 @@ export default function InterviewScreen({
       // Typing hard and getting nowhere reads as "coding silently" to the
       // check-in above, which would ask them to narrate. Detecting the churn
       // lets the interviewer offer a hint instead, which is what they need.
-      const thrashing = typingRecently && detectThrash(now);
+      const thrashing = typingRecently && isThrashing(codeHistoryRef.current, now - lastCodeChangeAtRef.current);
 
       watchdogNudgeInFlightRef.current = true;
       lastTurnSentAtRef.current = now; // next check-in is another full silence window away
@@ -632,25 +653,6 @@ export default function InterviewScreen({
     return () => clearInterval(interval);
     // eslint-disable-next-line
   }, []);
-
-  // Wheel-spinning: they're clearly still typing, but over the last half-minute
-  // the code hasn't grown and has come back to a state it already passed
-  // through — delete a line, retype it, delete it again. It's a different
-  // failure from going quiet, and the activity checks above can't see it
-  // because the keystrokes keep the typing timer permanently fresh.
-  // See RESEARCH.md.
-  function detectThrash(now) {
-    const history = codeHistoryRef.current;
-    if (history.length < THRASH_MIN_SNAPSHOTS) return false;
-    if (now - lastCodeChangeAtRef.current > THRASH_ACTIVE_EDIT_MS) return false; // not actually editing
-
-    const latest = history[history.length - 1].code;
-    if (latest.trim().length < THRASH_MIN_CODE_CHARS) return false; // an empty editor isn't thrashing
-    const netGrowth = Math.abs(latest.length - history[0].code.length);
-    if (netGrowth > THRASH_MAX_NET_CHARS) return false; // real forward progress
-
-    return history.slice(0, -1).some((snap) => snap.code === latest);
-  }
 
   // Aggregator: fires on its own timer and analyzes the whole window since the
   // last checkpoint. Consecutive dead windows (no transcript, no code change)
@@ -720,6 +722,7 @@ export default function InterviewScreen({
     const text = textInputValue.trim();
     if (!text || errorBanner) return;
     setTextInputValue("");
+    logEvent({ type: "speech", t: elapsed(), end: elapsed(), text, typed: true });
     sendTurn({ latestEvent: `candidate said: "${text}"`, candidateEntryText: text, audio: null });
   }
 
@@ -731,6 +734,7 @@ export default function InterviewScreen({
     const results = await runAllTests(codeRef.current, currentProblem.testCases, settings.language);
     setLastTestResults(results);
     lastTestResultsRef.current = results;
+    logEvent({ type: "run", t: elapsed(), passed: results.filter((r) => r.passed).length, total: results.length });
     setRunningTests(false);
     sendTurn({ latestEvent: "candidate just ran their code", candidateEntryText: null, audio: null });
   }
@@ -781,9 +785,9 @@ export default function InterviewScreen({
         h(
           "span",
           { className: `phase-pill ${phasePill.className}` },
-          phase === "reading" ? `${phasePill.label} · ${formatCountdown(readingSecondsLeft)}` : phasePill.label
+          phase === "reading" ? `${phasePill.label} · ${formatClock(readingSecondsLeft)}` : phasePill.label
         ),
-        h("div", { className: `session-countdown${countdownClass}` }, formatCountdown(secondsLeft))
+        h("div", { className: `session-countdown${countdownClass}` }, formatClock(secondsLeft))
       ),
       h(
         "div",

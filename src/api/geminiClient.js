@@ -205,13 +205,15 @@ ${INTERVIEWER_BEHAVIOR}
 
 After forming your response, rate the candidate's CURRENT trajectory in
 "progress", from -1 (moving away from a correct or optimal solution) through 0
-(treading water) to +1 (closing in on it). Then update whichever of these
+(treading water) to +1 (closing in on it). Set "hintGiven" to true only if your
+reply pointed them toward the solution (rung 1 or higher), not for a check-in, a
+follow-up question or a reflective prompt. Then update whichever of these
 criteria you now have real signal for (valid ids: ${VALID_CRITERIA_IDS}) —
 it's fine to leave others out if this turn didn't touch them.
 ${GRADING_RUBRIC}${audio ? '\nAlso transcribe the candidate\'s spoken words from the attached audio, verbatim, into "candidateTranscript".' : ""}
 
 Return ONLY valid JSON in this exact shape, no other text:
-{ "response": "..."${audio ? ', "candidateTranscript": "..."' : ""}, "progress": 0.0, "criteriaUpdate": { "<criterionId>": { "score": 1-5, "note": "..." } } }`;
+{ "response": "..."${audio ? ', "candidateTranscript": "..."' : ""}, "progress": 0.0, "hintGiven": false, "criteriaUpdate": { "<criterionId>": { "score": 1-5, "note": "..." } } }`;
 
   const parts = [{ text: prompt }];
   if (audio) parts.push({ inlineData: { mimeType: audio.mimeType, data: audio.base64 } });
@@ -228,6 +230,7 @@ Return ONLY valid JSON in this exact shape, no other text:
   return {
     response: parsed.response,
     progress: clampProgress(parsed.progress),
+    hintGiven: parsed.hintGiven === true,
     criteriaUpdate: sanitizeCriteriaUpdate(parsed.criteriaUpdate),
     candidateTranscript: typeof parsed.candidateTranscript === "string" ? parsed.candidateTranscript.trim() : "",
   };
