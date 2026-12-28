@@ -4,6 +4,7 @@ const PORT = 8123;
 
 export default defineConfig({
   testDir: "test/e2e",
+  fullyParallel: true,
   timeout: 60_000,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
