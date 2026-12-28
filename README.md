@@ -138,6 +138,15 @@ curl http://localhost:8000/api/health
 Out of the box every session uses the same problem (Two Sum) so demos are predictable. Set
 `FORCED_PROBLEM_ID = null` in [`src/config.js`](src/config.js) for the full question bank.
 
+### Running the tests
+
+```bash
+npm test                  # unit tests
+npm run test:e2e          # drives the app in Chrome with the Google calls stubbed
+```
+
+Neither needs Google credentials. Both run on every pull request.
+
 ### If something breaks
 
 | What you see | What it means |
