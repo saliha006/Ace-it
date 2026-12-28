@@ -108,8 +108,12 @@ app.get("/api/health", async (_req, res) => {
 });
 
 // Serve the static frontend from the same process, so it shares an origin with
-// the /api/* proxy and needs no CORS setup.
-app.use(express.static(REPO_ROOT));
+// the /api/* proxy and needs no CORS setup. Folders are listed one by one
+// because serving the repo root also exposes .git and the server source.
+app.get("/", (_req, res) => res.sendFile(path.join(REPO_ROOT, "index.html")));
+for (const folder of ["src", "assets"]) {
+  app.use(`/${folder}`, express.static(path.join(REPO_ROOT, folder)));
+}
 
 app.listen(PORT, () => {
   console.log(`Mock interview agent running at http://localhost:${PORT}`);
