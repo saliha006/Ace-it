@@ -1,6 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { stubApi } from "./stubApi.js";
 
+test("the code side stays about two thirds wide, even with a long line", async ({ page }) => {
+  await stubApi(page);
+  await page.goto("/");
+  await page.getByRole("checkbox", { name: /Record this session/ }).uncheck();
+  await page.getByRole("button", { name: "Start interview" }).click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.insertText(`// ${"a very long comment ".repeat(20)}`);
+
+  const codeSide = await page.locator(".panel-left").boundingBox();
+  const interviewerSide = await page.locator(".panel-right").boundingBox();
+  const share = codeSide.width / (codeSide.width + interviewerSide.width);
+  expect(share).toBeGreaterThan(0.65);
+  expect(share).toBeLessThan(0.7);
+});
+
 test("a candidate can run code and get a scorecard", async ({ page }) => {
   await stubApi(page);
   await page.goto("/");
