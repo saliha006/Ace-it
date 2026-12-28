@@ -1,17 +1,18 @@
 import { useRef, useState, h } from "./reactRuntime.js";
-import { pickWeightedProblem } from "./config.js";
+import { getInterviewer, pickWeightedProblem } from "./config.js";
 import { callGeminiScorecard } from "./api/geminiClient.js";
 import { aggregateFillerStats } from "./utils/fillerWords.js";
 import SetupScreen from "./components/SetupScreen.js";
 import InterviewScreen from "./components/InterviewScreen.js";
 import ScorecardScreen from "./components/ScorecardScreen.js";
+import ReviewScreen from "./components/ReviewScreen.js";
 
 const DEFAULT_SETTINGS = { interviewerId: "maya", language: "javascript", sessionLengthMinutes: 30 };
 
 // Top-level view state machine. Everything is in-memory React state and
 // resets on refresh.
 export default function App() {
-  const [view, setView] = useState("setup"); // setup | interview | generating-scorecard | scorecard
+  const [view, setView] = useState("setup"); // setup | interview | generating-scorecard | scorecard | review
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   const [currentProblem, setCurrentProblem] = useState(null);
@@ -139,6 +140,15 @@ export default function App() {
     );
   }
 
+  if (view === "review") {
+    return h(ReviewScreen, {
+      session: sessionRef.current,
+      progressSeries,
+      interviewerName: getInterviewer(settings.interviewerId).name,
+      onBack: () => setView("scorecard"),
+    });
+  }
+
   const fillerStats = aggregateFillerStats(transcript.filter((e) => e.role === "candidate").map((e) => e.text));
   return h(ScorecardScreen, {
     scorecard,
@@ -148,6 +158,7 @@ export default function App() {
     fillerStats,
     watchdogNudgeCount,
     progressSeries,
+    onReview: () => setView("review"),
     onRestart: handleRestart,
   });
 }
