@@ -11,7 +11,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel: process.env.CI ? undefined : "chrome",
+    // On CI, "chromium" is the full browser. The default there is a cut-down
+    // one that can't share a tab, so nothing gets recorded.
+    channel: process.env.CI ? "chromium" : "chrome",
     trace: "retain-on-failure",
     permissions: ["microphone"],
     launchOptions: {
