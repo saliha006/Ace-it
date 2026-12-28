@@ -151,6 +151,6 @@ function findMissedHints(events, progressSeries, durationMs) {
     const wentOffTrack = readings.some((p) => p.t < recoveredAt && p.progress < BACK_ON_TRACK);
     const neededAnotherHint = nextHintAt < recoveredAt;
     if (!wentOffTrack || (!neededAnotherHint && end - hint.end < HINT_GRACE_MS)) return [];
-    return [{ kind: "missedHint", start: hint.t, end, hintEnd: hint.end }];
+    return [{ kind: "missedHint", start: hint.t, end }];
   });
 }

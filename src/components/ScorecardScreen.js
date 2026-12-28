@@ -23,6 +23,7 @@ export default function ScorecardScreen({
   fillerStats,
   watchdogNudgeCount,
   progressSeries,
+  onReview,
   onRestart,
 }) {
   const interviewer = getInterviewer(settings.interviewerId);
@@ -141,7 +142,12 @@ export default function ScorecardScreen({
           "no score above was gated on it."
       ),
 
-      h("button", { className: "btn btn-primary", onClick: onRestart }, "Practice again")
+      h(
+        "div",
+        { className: "scorecard-actions" },
+        h("button", { className: "btn btn-primary", onClick: onReview }, "Review your session"),
+        h("button", { className: "btn", onClick: onRestart }, "Practice again")
+      )
     )
   );
 }

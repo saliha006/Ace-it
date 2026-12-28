@@ -719,6 +719,87 @@ select, input[type="text"] {
 .final-criteria-row .criteria-label { font-weight: 600; }
 .final-criteria-row .criteria-note { margin: 2px 0 0; color: var(--text-muted); line-height: 1.5; font-size: 13.5px; }
 
+.scorecard-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.scorecard-actions .btn { flex: 1; }
+
+/* ---------- Session review ---------- */
+.review-card { max-width: 1040px; }
+.review-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.review-header h1 { margin: 0; font-size: 24px; }
+
+.timeline-track {
+  position: relative;
+  height: 44px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.timeline-moment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 6px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.timeline-moment:hover, .timeline-moment.selected { opacity: 1; }
+.timeline-moment.selected { box-shadow: inset 0 0 0 2px var(--text); }
+.timeline-moment:focus-visible { outline-offset: -3px; }
+.timeline-moment.stuck { background: var(--warn); }
+/* Sits lower than the yellow so a stall inside a missed hint stays visible. */
+.timeline-moment.off-track { background: var(--fail); top: 50%; }
+.timeline-hint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.timeline-ends { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); }
+.timeline-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
+.legend-item::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.legend-item.stuck::before { background: var(--warn); }
+.legend-item.off-track::before { background: var(--fail); }
+
+.review-body { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 20px; align-items: start; }
+.moment-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.moment-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--warn);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.moment-item.off-track { border-left-color: var(--fail); }
+.moment-item:hover { background: var(--border); }
+.moment-item.selected { box-shadow: inset 0 0 0 1px var(--accent); }
+.moment-time { font-family: var(--mono); font-size: 13px; color: var(--text-muted); }
+.moment-worst { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--fail); white-space: nowrap; }
+
+.moment-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.moment-detail h3, .moment-detail p { margin: 0; line-height: 1.55; }
+.moment-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.moment-lines li { display: flex; flex-direction: column; gap: 2px; line-height: 1.45; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .interview-screen { height: auto; overflow: visible; }
@@ -726,6 +807,7 @@ select, input[type="text"] {
   .problem-panel { max-height: none; }
   .code-editor { min-height: 280px; }
   .scorecard-row { grid-template-columns: 1fr; }
+  .review-body { grid-template-columns: 1fr; }
   .interviewer-grid { grid-template-columns: 1fr; }
   .setup-dials { grid-template-columns: 1fr; }
   .topbar { flex-wrap: wrap; }
