@@ -93,7 +93,7 @@ correctness should force a no-hire regardless of the other scores.
 | Per-interviewer hint posture | `hintPosture` in `src/config.js` |
 | Phase U-curve | `PHASE_GUIDANCE` in `geminiClient.js`, phase machine in `InterviewScreen.js` |
 | Silent-idle threshold, nudge cooldown | `WATCHDOG_*` constants in `InterviewScreen.js` |
-| Wheel-spinning | `detectThrash` in `InterviewScreen.js` |
+| Wheel-spinning | `isThrashing` in `src/utils/thrash.js`, shared by the Watchdog and the session review |
 | Filler rate as soft coaching signal | `src/utils/fillerWords.js`, scorecard prompt, on-screen caveat |
 
 ### Citations

@@ -2,8 +2,8 @@ import { getSharedAudioContext } from "./audio.js";
 
 // Hands-free voice loop. The mic stays open all session; a local voice-activity
 // detector (RMS of the analyser's samples, polled every 50ms) decides when the
-// candidate starts and stops talking and emits each utterance as a Blob through
-// `onUtterance`. Turn-taking lives in the caller: `hold()` while a turn is
+// candidate starts and stops talking and emits each utterance through
+// `onUtterance(blob, { startedAt, endedAt })`. Turn-taking lives in the caller: `hold()` while a turn is
 // processing or the interviewer is speaking, `resume()` when the floor is the
 // candidate's, `setMuted` as the user kill switch.
 
@@ -151,11 +151,12 @@ export function createVoiceLoop({ onUtterance, onLevel, onStatusChange, onSpeech
 
   function endCapture() {
     capturing = false;
+    const captureStart = captureStartedAt;
     // The utterance ended SPEECH_END_MS ago; the tail is silence.
-    const spokenMs = Date.now() - captureStartedAt - SPEECH_END_MS;
+    const endedAt = Date.now() - SPEECH_END_MS;
     stopRecorder().then((blob) => {
-      if (blob && spokenMs >= MIN_UTTERANCE_MS && blob.size >= MIN_UTTERANCE_BYTES) {
-        onUtterance(blob);
+      if (blob && endedAt - captureStart >= MIN_UTTERANCE_MS && blob.size >= MIN_UTTERANCE_BYTES) {
+        onUtterance(blob, { startedAt: captureStart - SPEECH_START_MS, endedAt });
       }
     });
     idleStatus();

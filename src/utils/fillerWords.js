@@ -24,10 +24,15 @@ const FILLER_PATTERNS = [
   /\bliterally\b/gi,
 ];
 
+// Character offset of every filler in the text, in no particular order.
+export function findFillerOffsets(text) {
+  return FILLER_PATTERNS.flatMap((pattern) => [...text.matchAll(pattern)].map((match) => match.index));
+}
+
 // { fillerCount, totalWords, ratio } for one piece of speech.
 export function computeFillerStats(text) {
   const totalWords = (text.match(/\S+/g) || []).length;
-  const fillerCount = FILLER_PATTERNS.reduce((count, pattern) => count + (text.match(pattern) || []).length, 0);
+  const fillerCount = findFillerOffsets(text).length;
   const ratio = totalWords === 0 ? 0 : fillerCount / totalWords;
   return { fillerCount, totalWords, ratio };
 }

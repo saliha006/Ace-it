@@ -1,4 +1,4 @@
-import { useState, h } from "./reactRuntime.js";
+import { useRef, useState, h } from "./reactRuntime.js";
 import { pickWeightedProblem } from "./config.js";
 import { callGeminiScorecard } from "./api/geminiClient.js";
 import { aggregateFillerStats } from "./utils/fillerWords.js";
@@ -27,6 +27,10 @@ export default function App() {
   // call so the narrative describes the same curve the candidate is looking at.
   const [progressSeries, setProgressSeries] = useState([]);
   const [watchdogNudgeCount, setWatchdogNudgeCount] = useState(0);
+  // What happened and when, for the review after the interview. A ref because
+  // nothing renders from it live. Each session gets a new object, so a reply
+  // that lands late can't write into the next session.
+  const sessionRef = useRef(null);
   const [scorecard, setScorecard] = useState(null);
   const [scorecardError, setScorecardError] = useState(null);
 
@@ -45,6 +49,7 @@ export default function App() {
     setWatchdogNudgeCount(0);
     setScorecard(null);
     setScorecardError(null);
+    sessionRef.current = { startedAt: Date.now(), durationMs: 0, events: [] };
     setView("interview");
   }
 
@@ -72,6 +77,7 @@ export default function App() {
   }
 
   function handleWrapUp() {
+    sessionRef.current.durationMs = Date.now() - sessionRef.current.startedAt;
     generateScorecard(watchdogNudgeCount);
   }
 
@@ -97,6 +103,7 @@ export default function App() {
     return h(InterviewScreen, {
       currentProblem,
       settings,
+      session: sessionRef.current,
       code,
       setCode,
       lastTestResults,
