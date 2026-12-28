@@ -5,6 +5,7 @@ test("the review shows where the candidate went quiet and missed a hint", async 
   await page.clock.install();
   await stubApi(page, { turn: { response: "What would make the lookup faster?", hintGiven: true, progress: -0.5 } });
   await page.goto("/");
+  await page.getByRole("checkbox", { name: /Record this session/ }).uncheck();
   await page.getByRole("button", { name: "Start interview" }).click();
   const hints = page.locator(".role-interviewer .role-label");
   await expect(hints).toHaveCount(1);
@@ -34,6 +35,7 @@ test("the review shows where the candidate went quiet and missed a hint", async 
 test("a session with nothing to flag says so", async ({ page }) => {
   await stubApi(page);
   await page.goto("/");
+  await page.getByRole("checkbox", { name: /Record this session/ }).uncheck();
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page.getByText("Talk me through your plan.").first()).toBeVisible();
   await page.getByRole("button", { name: "Wrap up interview" }).click();

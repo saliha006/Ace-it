@@ -5,6 +5,7 @@ const PORT = 8123;
 export default defineConfig({
   testDir: "test/e2e",
   fullyParallel: true,
+  workers: 2, // each one encodes video, so more of them only slows the rest down
   timeout: 60_000,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
@@ -12,8 +13,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     channel: process.env.CI ? undefined : "chrome",
     trace: "retain-on-failure",
+    permissions: ["microphone"],
     launchOptions: {
-      args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+      args: ["--use-fake-device-for-media-stream", "--auto-accept-this-tab-capture"],
     },
   },
   webServer: {

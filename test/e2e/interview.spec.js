@@ -4,6 +4,7 @@ import { stubApi } from "./stubApi.js";
 test("a candidate can run code and get a scorecard", async ({ page }) => {
   await stubApi(page);
   await page.goto("/");
+  await page.getByRole("checkbox", { name: /Record this session/ }).uncheck();
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page.getByText("Talk me through your plan.").first()).toBeVisible();
 
