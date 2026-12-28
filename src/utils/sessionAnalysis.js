@@ -3,20 +3,21 @@ import { isThrashing, THRASH_WINDOW_MS } from "./thrash.js";
 
 // Turns a finished session into the moments worth watching back. Everything is
 // measured in ms from the start of the interview. Events are:
-//   { type: "speech", t, end, text, typed? }     the candidate
+//   { type: "speech", t, end, text, typed?, repeatedPoint? }  the candidate
 //   { type: "interviewer", t, end, text, hint }  the interviewer
 //   { type: "code", t, code }                    editor snapshot, every watchdog tick
 //   { type: "run", t, passed, total }
 //   { type: "phase", t, phase }
 //
 // The limits below are starting points to tune against real sessions, not
-// measured constants. The 45s silence is the top of the soft-idle range in
+// measured constants. The 30s silence and the three failed runs come from
 // RESEARCH.md. Nothing here feeds the score.
-const QUIET_MS = 45_000;
+const QUIET_MS = 30_000;
 const ANNOUNCED_QUIET_MS = 120_000; // "give me a second to think" buys more time
-const STUMBLE_COUNT = 4;
+const STUMBLE_COUNT = 6;
 const STUMBLE_WINDOW_MS = 15_000;
-const LONG_ANSWER_MS = 90_000;
+const MIN_RAMBLE_MS = 20_000; // repeating a point in a short answer is just emphasis
+const FAILED_RUNS = 3;
 const HINT_GRACE_MS = 120_000;
 const BACK_ON_TRACK = 0.2; // progress reading, on the -1..1 scale
 const MERGE_GAP_MS = 15_000;
@@ -25,14 +26,22 @@ const REPEATED_WORD = /\b([a-z']+)(?:[\s,.…-]+\1\b)+/gi;
 const ANNOUNCED_PAUSE =
   /\b(let me (just )?(think|read|look)|(give me|need|just|take) an? (few )?(sec|second|seconds|moment|minute)|(one|a few) (sec|second|seconds|moment|minute)\b|thinking (about|through))/i;
 
-export const SEVERITY = { quiet: "stuck", stumbling: "stuck", rambling: "stuck", rewriting: "stuck", missedHint: "off-track" };
+export const SEVERITY = {
+  quiet: "stuck",
+  stumbling: "stuck",
+  rambling: "stuck",
+  rewriting: "stuck",
+  failingRuns: "stuck",
+  missedHint: "off-track",
+};
 
 export function findMoments({ events, progressSeries, durationMs }) {
   const moments = [
     ...findQuietStretches(events, durationMs),
     ...findStumbles(events),
-    ...findLongAnswers(events),
+    ...findRambling(events),
     ...findRewriting(events),
+    ...findFailingRuns(events),
     ...findMissedHints(events, progressSeries, durationMs),
   ];
   return moments.sort((a, b) => a.start - b.start);
@@ -110,10 +119,12 @@ function findStumbles(events) {
   return mergeClose(bursts);
 }
 
-function findLongAnswers(events) {
+// Rambling is going over the same point again, not talking for a long time.
+// The interviewer model hears each answer and reports what was repeated.
+function findRambling(events) {
   return events
-    .filter((e) => e.type === "speech" && e.end - e.t >= LONG_ANSWER_MS)
-    .map((e) => ({ kind: "rambling", start: e.t, end: e.end }));
+    .filter((e) => e.type === "speech" && e.repeatedPoint && e.end - e.t >= MIN_RAMBLE_MS)
+    .map((e) => ({ kind: "rambling", start: e.t, end: e.end, repeatedPoint: e.repeatedPoint }));
 }
 
 function findRewriting(events) {
@@ -126,6 +137,21 @@ function findRewriting(events) {
     while (snapshots[windowStart].t < snapshot.t - THRASH_WINDOW_MS) windowStart++;
     if (isThrashing(snapshots.slice(windowStart, i + 1), snapshot.t - lastEditAt)) {
       stretches.push({ kind: "rewriting", start: snapshots[windowStart].t, end: snapshot.t });
+    }
+  });
+  return mergeClose(stretches);
+}
+
+// Running the tests again and again without passing any more of them.
+function findFailingRuns(events) {
+  const runs = events.filter((e) => e.type === "run");
+  const stretches = [];
+  let streakStart = 0;
+  runs.forEach((run, i) => {
+    if (run.passed === run.total) streakStart = i + 1;
+    else if (run.passed > runs[streakStart].passed) streakStart = i;
+    else if (i - streakStart + 1 >= FAILED_RUNS) {
+      stretches.push({ kind: "failingRuns", start: runs[streakStart].t, end: run.t });
     }
   });
   return mergeClose(stretches);

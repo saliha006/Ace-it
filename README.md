@@ -88,8 +88,9 @@ measured on real technical interviews.
 ## Watching it back
 
 After the scorecard you can open a review of the session, the way players rewatch a match. A
-timeline marks in yellow where you stalled: long silences, filler words piling up, an answer
-that ran on, or the same lines being rewritten. Red marks a hint that didn't land, from when it
+timeline marks in yellow where you stalled: long silences, filler words piling up, making the
+same point over and over, rewriting the same lines, or running the tests three times without
+passing any more of them. Red marks a hint that didn't land, from when it
 was given until you got back on track or needed another. Click a mark to see what you said and
 what your code looked like at that point.
 

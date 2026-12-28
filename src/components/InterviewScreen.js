@@ -263,6 +263,8 @@ export default function InterviewScreen({
       audio,
     });
 
+    if (speech) speech.repeatedPoint = turn.repeatedPoint;
+
     // Audio turns carry no typed text — the model's transcription lands in the
     // transcript so the candidate's words still show and count toward filler stats.
     if (audio && turn.candidateTranscript) {
@@ -461,6 +463,7 @@ export default function InterviewScreen({
   handleUtteranceRef.current = handleUtterance;
 
   function sendVoiceUtterance(base64, mimeType, speech) {
+    const seconds = Math.round((speech.end - speech.t) / 1000);
     return enqueueTurn(async () => {
       setTurnState("processing");
       let fellThroughTo400 = false;
@@ -468,7 +471,7 @@ export default function InterviewScreen({
         // Prefer native audio-in (captures tone/hesitation, not just words).
         // May 400 since Gemini's input formats don't include webm/opus.
         await runInterviewerTurn({
-          latestEvent: "candidate spoke (raw audio attached)",
+          latestEvent: `candidate spoke for ${seconds} seconds (raw audio attached)`,
           candidateEntryText: null,
           audio: { base64, mimeType },
           speech,
@@ -492,9 +495,10 @@ export default function InterviewScreen({
           const candidateText = await speechToText(base64);
           speech.text = candidateText;
           await runInterviewerTurn({
-            latestEvent: `candidate said: "${candidateText}"`,
+            latestEvent: `candidate spoke for ${seconds} seconds and said: "${candidateText}"`,
             candidateEntryText: candidateText,
             audio: null,
+            speech,
           });
         } catch (err) {
           setErrorBanner({

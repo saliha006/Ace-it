@@ -18,6 +18,11 @@ test("flags a long silence between two things the candidate did", () => {
   assert.deepEqual(find("quiet", { events: [approach, speech(5, 10), speech(70, 75)], duration: 80 }), [[10, 70]]);
 });
 
+test("thirty seconds of silence is the limit", () => {
+  assert.deepEqual(find("quiet", { events: [approach, speech(5, 10), speech(39, 45)], duration: 50 }), []);
+  assert.deepEqual(find("quiet", { events: [approach, speech(5, 10), speech(40, 45)], duration: 50 }), [[10, 40]]);
+});
+
 test("does not flag silence while reading the problem", () => {
   const events = [{ ...approach, t: s(180) }, speech(185, 190)];
   assert.deepEqual(find("quiet", { events, duration: 200 }), []);
@@ -41,13 +46,16 @@ test("asking for time to think allows a longer pause, once", () => {
 });
 
 test("flags filler and repeated words that come close together", () => {
-  const events = [speech(0, 10, "um so like I I think um you know we could")];
-  assert.equal(find("stumbling", { events, duration: 20 }).length, 1);
+  const six = [speech(0, 10, "um so like I I think um you know we could basically")];
+  assert.equal(find("stumbling", { events: six, duration: 20 }).length, 1);
+
+  const five = [speech(0, 10, "um so like I I think um you know we could")];
+  assert.deepEqual(find("stumbling", { events: five, duration: 20 }), []);
 });
 
 test("does not flag the same number of fillers spread over a long answer", () => {
   const clean = "we store each value in the map and check for its pair ";
-  const events = [speech(0, 80, `um ${clean.repeat(3)} um ${clean.repeat(3)} um ${clean.repeat(3)} um`)];
+  const events = [speech(0, 80, `${`um ${clean.repeat(2)}`.repeat(6)}`)];
   assert.deepEqual(find("stumbling", { events, duration: 90 }), []);
 });
 
@@ -56,8 +64,30 @@ test("ignores fillers in typed messages", () => {
   assert.deepEqual(find("stumbling", { events, duration: 20 }), []);
 });
 
-test("flags an answer that runs for a minute and a half without a pause", () => {
-  assert.deepEqual(find("rambling", { events: [speech(0, 89), speech(100, 190)], duration: 200 }), [[100, 190]]);
+test("flags an answer that keeps repeating a point, however long it is", () => {
+  const repeating = { ...speech(100, 130), repeatedPoint: "the map makes lookups fast" };
+  assert.deepEqual(find("rambling", { events: [repeating], duration: 200 }), [[100, 130]]);
+});
+
+test("a long answer that keeps adding something is not rambling", () => {
+  const events = [{ ...speech(0, 120), repeatedPoint: "" }];
+  assert.deepEqual(find("rambling", { events, duration: 200 }), []);
+});
+
+test("repeating a point in a short answer is not rambling", () => {
+  const events = [{ ...speech(0, 8), repeatedPoint: "it is linear" }];
+  assert.deepEqual(find("rambling", { events, duration: 200 }), []);
+});
+
+const runs = (...passed) => passed.map((count, i) => ({ type: "run", t: s((i + 1) * 20), passed: count, total: 4 }));
+
+test("flags three runs in a row that pass nothing new", () => {
+  assert.deepEqual(find("failingRuns", { events: runs(1, 1, 0, 1), duration: 200 }), [[20, 80]]);
+});
+
+test("does not flag failed runs that are getting better, or end in a pass", () => {
+  assert.deepEqual(find("failingRuns", { events: runs(0, 1, 2, 3), duration: 200 }), []);
+  assert.deepEqual(find("failingRuns", { events: runs(2, 2, 4, 2, 2), duration: 200 }), []);
 });
 
 test("flags rewriting the same lines", () => {

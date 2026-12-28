@@ -207,13 +207,19 @@ After forming your response, rate the candidate's CURRENT trajectory in
 "progress", from -1 (moving away from a correct or optimal solution) through 0
 (treading water) to +1 (closing in on it). Set "hintGiven" to true only if your
 reply pointed them toward the solution (rung 1 or higher), not for a check-in, a
-follow-up question or a reflective prompt. Then update whichever of these
+follow-up question or a reflective prompt. If the candidate's latest spoken
+answer rambled, put the point they kept returning to in "repeatedPoint", in under
+fifteen words. Rambling means going back to a point already made and saying it
+again the same or nearly the same way, so that it could have been said in less
+than half the time. A long answer that keeps adding something new is not
+rambling, and neither is thinking aloud or correcting a mistake. Otherwise leave
+it as an empty string. Then update whichever of these
 criteria you now have real signal for (valid ids: ${VALID_CRITERIA_IDS}) —
 it's fine to leave others out if this turn didn't touch them.
 ${GRADING_RUBRIC}${audio ? '\nAlso transcribe the candidate\'s spoken words from the attached audio, verbatim, into "candidateTranscript".' : ""}
 
 Return ONLY valid JSON in this exact shape, no other text:
-{ "response": "..."${audio ? ', "candidateTranscript": "..."' : ""}, "progress": 0.0, "hintGiven": false, "criteriaUpdate": { "<criterionId>": { "score": 1-5, "note": "..." } } }`;
+{ "response": "..."${audio ? ', "candidateTranscript": "..."' : ""}, "progress": 0.0, "hintGiven": false, "repeatedPoint": "", "criteriaUpdate": { "<criterionId>": { "score": 1-5, "note": "..." } } }`;
 
   const parts = [{ text: prompt }];
   if (audio) parts.push({ inlineData: { mimeType: audio.mimeType, data: audio.base64 } });
@@ -231,6 +237,7 @@ Return ONLY valid JSON in this exact shape, no other text:
     response: parsed.response,
     progress: clampProgress(parsed.progress),
     hintGiven: parsed.hintGiven === true,
+    repeatedPoint: typeof parsed.repeatedPoint === "string" ? parsed.repeatedPoint.trim() : "",
     criteriaUpdate: sanitizeCriteriaUpdate(parsed.criteriaUpdate),
     candidateTranscript: typeof parsed.candidateTranscript === "string" ? parsed.candidateTranscript.trim() : "",
   };

@@ -18,13 +18,19 @@ const MOMENT_COPY = {
     advice: () => "Several filler or repeated words within a few seconds. A short silence sounds more confident.",
   },
   rambling: {
-    title: "Long answer without a pause",
-    advice: (length) => `You talked for ${length} straight. Give the answer first, then stop and let them ask.`,
+    title: "Kept repeating a point",
+    advice: (length, { repeatedPoint }) =>
+      `In ${length} of talking you came back to the same point: "${repeatedPoint}". Say it once, then move on or stop.`,
   },
   rewriting: {
     title: "Rewrote the same lines",
     advice: (length) =>
       `For ${length} the code kept coming back to where it was. Trace one small example by hand before editing again.`,
+  },
+  failingRuns: {
+    title: "Tests kept failing",
+    advice: (length) =>
+      `You ran the tests again for ${length} without passing any more of them. Take one failing case and walk through it line by line.`,
   },
   missedHint: {
     title: "Hint didn't land",
@@ -80,7 +86,7 @@ function MomentDetail({ moment, events, interviewerName }) {
     "div",
     { className: "moment-detail" },
     h("h3", null, `${MOMENT_COPY[moment.kind].title}, ${clock(moment.start)} to ${clock(moment.end)}`),
-    h("p", null, MOMENT_COPY[moment.kind].advice(clock(moment.end - moment.start))),
+    h("p", null, MOMENT_COPY[moment.kind].advice(clock(moment.end - moment.start), moment)),
     lines.length > 0 &&
       h(
         "ul",
