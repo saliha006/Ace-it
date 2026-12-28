@@ -2,7 +2,7 @@ import { pickWeighted } from "./utils/weightedRandom.js";
 
 // Model names are just passed through to the backend proxy (server/server.js),
 // which handles auth — no credentials live here.
-export const GEMINI_MODEL = "gemini-3.6-flash";
+export const GEMINI_MODEL = "gemini-3.1-flash-lite";
 export const GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image";
 
 // Interviewer personas. `description` is the instruction fed to Gemini; the

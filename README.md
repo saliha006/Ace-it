@@ -171,7 +171,7 @@ Neither needs any credentials. Both run on every pull request.
 | `API keys are not supported by this API` | You're calling Speech-to-Text without the Google sign-in above. It has no key-based alternative |
 | The interviewer replies but doesn't speak | `ELEVENLABS_API_KEY` is missing, out of credit, or can't use that voice. The browser console shows which |
 | Quota or billing-project errors on Speech-to-Text | `gcloud auth application-default set-quota-project YOUR_PROJECT_ID` |
-| Gemini returns 404 | The model name in `GEMINI_MODEL` has probably moved on. Check it against the current docs |
+| Gemini returns 404 | Google has probably retired the model. Check `GEMINI_MODEL` in [`src/config.js`](src/config.js) against the current docs |
 
 ## Origin
 
