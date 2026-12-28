@@ -2,12 +2,18 @@ import { useRef, useState, h } from "./reactRuntime.js";
 import { getInterviewer, pickWeightedProblem } from "./config.js";
 import { callGeminiScorecard } from "./api/geminiClient.js";
 import { aggregateFillerStats } from "./utils/fillerWords.js";
+import { canRecordSession, startSessionRecording } from "./utils/sessionRecorder.js";
 import SetupScreen from "./components/SetupScreen.js";
 import InterviewScreen from "./components/InterviewScreen.js";
 import ScorecardScreen from "./components/ScorecardScreen.js";
 import ReviewScreen from "./components/ReviewScreen.js";
 
-const DEFAULT_SETTINGS = { interviewerId: "maya", language: "javascript", sessionLengthMinutes: 30 };
+const DEFAULT_SETTINGS = {
+  interviewerId: "maya",
+  language: "javascript",
+  sessionLengthMinutes: 30,
+  recordSession: canRecordSession(),
+};
 
 // Top-level view state machine. Everything is in-memory React state and
 // resets on refresh.
@@ -32,6 +38,9 @@ export default function App() {
   // nothing renders from it live. Each session gets a new object, so a reply
   // that lands late can't write into the next session.
   const sessionRef = useRef(null);
+  const recorderRef = useRef(null); // set while a session is being recorded
+  const [recording, setRecording] = useState(null);
+  const [starting, setStarting] = useState(false);
   const [scorecard, setScorecard] = useState(null);
   const [scorecardError, setScorecardError] = useState(null);
 
@@ -39,7 +48,22 @@ export default function App() {
     setSettings((prev) => ({ ...prev, ...partial }));
   }
 
-  function handleStart() {
+  function deleteRecording() {
+    if (recording) URL.revokeObjectURL(recording.url);
+    setRecording(null);
+  }
+
+  async function handleStart() {
+    deleteRecording();
+    if (settings.recordSession) {
+      setStarting(true); // the share prompt stays open until they answer it
+      recorderRef.current = await startSessionRecording().catch((err) => {
+        console.warn("Continuing without a recording:", err.message);
+        return null;
+      });
+      setStarting(false);
+    }
+
     const problem = pickWeightedProblem();
     setCurrentProblem(problem);
     setCode(problem.starterCode[settings.language] || problem.starterCode.javascript);
@@ -79,10 +103,13 @@ export default function App() {
 
   function handleWrapUp() {
     sessionRef.current.durationMs = Date.now() - sessionRef.current.startedAt;
+    if (recorderRef.current) recorderRef.current.stop().then(setRecording);
+    recorderRef.current = null;
     generateScorecard(watchdogNudgeCount);
   }
 
   function handleRestart() {
+    deleteRecording();
     setView("setup");
     // Keep settings so "Practice again" remembers your interviewer and language.
     setCurrentProblem(null);
@@ -97,7 +124,7 @@ export default function App() {
   }
 
   if (view === "setup") {
-    return h(SetupScreen, { settings, onChangeSettings: handleChangeSettings, onStart: handleStart });
+    return h(SetupScreen, { settings, onChangeSettings: handleChangeSettings, onStart: handleStart, starting });
   }
 
   if (view === "interview") {
@@ -105,6 +132,7 @@ export default function App() {
       currentProblem,
       settings,
       session: sessionRef.current,
+      recorder: recorderRef.current,
       code,
       setCode,
       lastTestResults,
@@ -144,6 +172,8 @@ export default function App() {
     return h(ReviewScreen, {
       session: sessionRef.current,
       progressSeries,
+      recording,
+      onDeleteRecording: deleteRecording,
       interviewerName: getInterviewer(settings.interviewerId).name,
       onBack: () => setView("scorecard"),
     });

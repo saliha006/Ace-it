@@ -85,6 +85,21 @@ from published work on interviewing and tutoring. [`RESEARCH.md`](./RESEARCH.md)
 sources and is straight about which numbers are borrowed from adjacent fields rather than
 measured on real technical interviews.
 
+## Watching it back
+
+After the scorecard you can open a review of the session, the way players rewatch a match. A
+timeline marks in yellow where you stalled: long silences, filler words piling up, an answer
+that ran on, or the same lines being rewritten. Red marks a hint that didn't land, from when it
+was given until you got back on track or needed another. Click a mark to see what you said and
+what your code looked like at that point.
+
+If you let the browser share the tab, there's a video to go with it. It never leaves your
+machine. It sits in the tab's memory and is deleted when you start another session or close
+the tab, unless you download it.
+
+The limits behind the marks are starting points rather than measured values, and none of them
+affect your score.
+
 ## Under the bonnet
 
 Everything you say and everything in your editor goes to Google Gemini, which plays the

@@ -99,6 +99,7 @@ export default function InterviewScreen({
   currentProblem,
   settings,
   session,
+  recorder,
   code,
   setCode,
   lastTestResults,
@@ -403,6 +404,7 @@ export default function InterviewScreen({
         }
       },
       onStatusChange: (status) => setVoiceStatus(status),
+      onStream: (stream) => recorder && recorder.addMicrophone(stream),
       // Barge-in: candidate talks over the reply → cut the TTS short. Only
       // fires after speech sustains past the guard, so a cough doesn't trigger it.
       onSpeechStart: () => {
@@ -509,6 +511,7 @@ export default function InterviewScreen({
     const next = !muted;
     setMuted(next);
     if (voiceLoopRef.current) voiceLoopRef.current.setMuted(next);
+    if (recorder) recorder.setMicMuted(next);
   }
 
   function handleToggleVoiceOver() {
@@ -777,6 +780,7 @@ export default function InterviewScreen({
         "div",
         { className: "topbar-side" },
         h("span", { className: "brand" }, "Mock Interview Agent"),
+        recorder && h("span", { className: "recording-badge", title: "Kept in this tab, never uploaded" }, "Recording"),
         h("span", { className: `badge badge-${currentProblem.difficulty}` }, currentProblem.difficulty)
       ),
       h(

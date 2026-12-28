@@ -1,6 +1,7 @@
 import { useMemo, useState, h } from "../reactRuntime.js";
 import { findMoments, pickWorstMoment, SEVERITY } from "../utils/sessionAnalysis.js";
 import { formatClock } from "../utils/formatTime.js";
+import SessionVideo from "./SessionVideo.js";
 
 const CONTEXT_BEFORE_MS = 15_000;
 
@@ -97,7 +98,7 @@ function MomentDetail({ moment, events, interviewerName }) {
   );
 }
 
-export default function ReviewScreen({ session, progressSeries, interviewerName, onBack }) {
+export default function ReviewScreen({ session, progressSeries, recording, onDeleteRecording, interviewerName, onBack }) {
   const { events, durationMs } = session;
   const moments = useMemo(() => findMoments({ events, progressSeries, durationMs }), [session, progressSeries]);
   const worst = useMemo(() => pickWorstMoment(moments), [moments]);
@@ -116,6 +117,13 @@ export default function ReviewScreen({ session, progressSeries, interviewerName,
         h("h1", null, "Session review"),
         h("button", { className: "btn btn-small", onClick: onBack }, "Back to scorecard")
       ),
+      recording &&
+        h(SessionVideo, {
+          recording,
+          sessionStartedAt: session.startedAt,
+          seekTo: selected?.start,
+          onDelete: onDeleteRecording,
+        }),
       h(Timeline, { moments, hints, durationMs, selected, onSelect: setSelected }),
       moments.length === 0
         ? h("p", { className: "muted" }, "No stuck moments found in this session.")

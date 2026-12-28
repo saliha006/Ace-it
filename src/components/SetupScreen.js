@@ -3,6 +3,7 @@ import { INTERVIEWERS, LANGUAGE_OPTIONS, SESSION_LENGTH_OPTIONS } from "../confi
 import { getAvatar, getAvatarVariant } from "../api/avatarClient.js";
 import { preloadPython } from "../utils/pythonRunner.js";
 import { unlockAudioContext } from "../utils/audio.js";
+import { canRecordSession } from "../utils/sessionRecorder.js";
 
 function initialsOf(name) {
   return name
@@ -35,7 +36,7 @@ function Segmented({ options, value, onChange, ariaLabel }) {
 
 // The problem is picked for the candidate at Start; the dials here choose the
 // interviewer, language, and session length.
-export default function SetupScreen({ settings, onChangeSettings, onStart }) {
+export default function SetupScreen({ settings, onChangeSettings, onStart, starting }) {
   // id -> data URI once generated; id -> "error" for the initials fallback.
   // Absent while the shimmer placeholder shows.
   const [avatars, setAvatars] = useState({});
@@ -147,10 +148,32 @@ export default function SetupScreen({ settings, onChangeSettings, onStart }) {
         )
       ),
 
+      canRecordSession() &&
+        h(
+          "label",
+          { className: "record-option" },
+          h("input", {
+            type: "checkbox",
+            checked: settings.recordSession,
+            onChange: (e) => onChangeSettings({ recordSession: e.target.checked }),
+          }),
+          h(
+            "span",
+            null,
+            "Record this session so I can watch it back",
+            h(
+              "span",
+              { className: "muted" },
+              "Your browser will ask to share this tab. The video stays on this device and is deleted afterwards unless you download it."
+            )
+          )
+        ),
+
       h(
         "button",
         {
           className: "btn btn-primary btn-start",
+          disabled: starting,
           // Must run synchronously in the click so the browser credits the
           // session's audio (greeting TTS included) as gesture-driven.
           onClick: () => {
@@ -158,7 +181,7 @@ export default function SetupScreen({ settings, onChangeSettings, onStart }) {
             onStart();
           },
         },
-        "Start interview"
+        starting ? "Waiting for your answer…" : "Start interview"
       ),
       h(
         "p",

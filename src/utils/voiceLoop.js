@@ -26,7 +26,7 @@ function pickRecorderMimeType() {
 // Statuses via onStatusChange: "listening" (idle), "capturing" (recording),
 // "held" (paused by caller), "muted" (paused by user). onSpeechStart fires when
 // capture begins — the caller uses it for barge-in.
-export function createVoiceLoop({ onUtterance, onLevel, onStatusChange, onSpeechStart }) {
+export function createVoiceLoop({ onUtterance, onLevel, onStatusChange, onSpeechStart, onStream }) {
   let stream = null;
   let sourceNode = null;
   let analyser = null;
@@ -65,6 +65,7 @@ export function createVoiceLoop({ onUtterance, onLevel, onStatusChange, onSpeech
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
+    if (onStream) onStream(stream);
     const ctx = getSharedAudioContext();
     if (!ctx) throw new Error("Web Audio is not available in this browser.");
     // An active capture stream lets Chrome resume without a fresh gesture;
